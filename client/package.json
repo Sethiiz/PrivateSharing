@@ -39,6 +39,8 @@
       "src/renderer/chat.js",
       "src/renderer/patchNotesUi.js",
       "src/renderer/configPanel.js",
+      "src/renderer/mosaic.js",
+      "src/renderer/peersPanel.js",
       "src/renderer/renderer.js",
       "src/renderer/audiomixer.js",
       "src/renderer/picker.js",

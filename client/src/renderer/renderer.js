@@ -1,4 +1,4 @@
-const { signaling, webrtc, settings, theme, audioMixer: appAudioMixer, configPanel } = TDG;
+const { signaling, webrtc, settings, theme, audioMixer: appAudioMixer, configPanel, mosaicPanel, peersPanel } = TDG;
 
 function syncAppIcon(themeId) {
   if (window.appIcon) window.appIcon.set(themeId === 'halloween' ? 'halloween' : 'default');
@@ -9,11 +9,6 @@ syncAppIcon(settings.getTheme());
 
 const ICON_LOCK_CLOSED = '<svg width="13" height="13" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>';
 const ICON_LOCK_OPEN = '<svg width="13" height="13" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M5.5 7V5a2.5 2.5 0 014.7-1.2" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>';
-const ICON_FULLSCREEN = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 6V2h4M14 10v4h-4M14 6V2h-4M2 10v4h4" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>';
-const ICON_VOLUME_ON = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 6v4h3l4 3V3L5 6H2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path><path d="M11 5.5a4 4 0 010 5" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>';
-const ICON_VOLUME_OFF = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 6v4h3l4 3V3L5 6H2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path><path d="M10.5 6.5l3 3M13.5 6.5l-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>';
-const ICON_EYE_OPEN = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.2"></path><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.2"></circle></svg>';
-const ICON_EYE_CLOSED = '<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 2l12 12M4.3 4.6C2.6 5.7 1 8 1 8s2.5 4.5 7 4.5c1.4 0 2.6-.4 3.6-1M9.9 9.9A2 2 0 016.1 6.1M7 3.6c.3 0 .6-.1 1-.1 4.5 0 7 4.5 7 4.5s-.6 1.1-1.7 2.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path></svg>';
 
 // ---------- elementos ----------
 
@@ -78,29 +73,13 @@ const audioMixerGrid = document.getElementById('audioMixerGrid');
 const audioMixerEmpty = document.getElementById('audioMixerEmpty');
 const closeAudioMixerBtn = document.getElementById('closeAudioMixerBtn');
 
-const peopleHeading = document.getElementById('peopleHeading');
-const peersEl = document.getElementById('peers');
-const statRoute = document.getElementById('statRoute');
-const statPing = document.getElementById('statPing');
-const statLoss = document.getElementById('statLoss');
 const statSignal = document.getElementById('statSignal');
-
-const broadcastBanners = document.getElementById('broadcastBanners');
 
 // ---------- estado ----------
 
 let peers = [];
 let pendingJoin = null;
 let lastRoomList = [];
-const remoteStreams = new Map(); // broadcasterId -> MediaStream
-const tileEls = new Map(); // 'self' | broadcasterId -> { el, videoEl }
-const reconnecting = new Map(); // broadcasterId -> attempt (number) | 'gave-up'
-const statsByPeer = new Map(); // peerId -> stats
-const includedWatch = new Set(); // broadcasterId que o usuário escolheu assistir
-const mutedTiles = new Set(); // broadcasterId com áudio desligado no mosaico
-const activeBanners = new Map(); // broadcasterId -> elemento do banner de "está transmitindo"
-const dismissedBroadcasts = new Set(); // broadcasterId dispensado enquanto essa transmissão durar
-let knownBroadcasting = new Set(); // broadcasterId que já estava transmitindo na última presence
 
 lobbyNameInput.value = signaling.myName();
 signalUrlLabel.textContent = settings.getSignalUrl();
@@ -117,12 +96,8 @@ function currentName() {
 
 function showLobby() {
   webrtc.reset();
-  remoteStreams.clear();
-  tileEls.clear();
-  reconnecting.clear();
-  statsByPeer.clear();
-  includedWatch.clear();
-  mutedTiles.clear();
+  mosaicPanel.reset();
+  peersPanel.reset();
   configPanel.closePanel();
   roomScreen.hidden = true;
   lobbyScreen.hidden = false;
@@ -312,189 +287,16 @@ webrtc.on('sharing-started', () => render());
 webrtc.on('sharing-stopped', () => render());
 webrtc.on('watcher-count', () => render());
 
-// ---------- assistir (mosaico) ----------
+// ---------- assistir / pessoas ----------
 
-webrtc.on('watch-track', ({ broadcasterId, stream }) => {
-  remoteStreams.set(broadcasterId, stream);
-  render();
-});
-webrtc.on('watch-stopped', ({ broadcasterId }) => {
-  remoteStreams.delete(broadcasterId);
-  reconnecting.delete(broadcasterId);
-  statsByPeer.delete(broadcasterId);
-  mutedTiles.delete(broadcasterId);
-  render();
-});
-webrtc.on('watch-reconnecting', ({ broadcasterId, attempt }) => {
-  reconnecting.set(broadcasterId, attempt);
-  render();
-});
-webrtc.on('watch-recovered', ({ broadcasterId }) => {
-  reconnecting.delete(broadcasterId);
-  render();
-});
-webrtc.on('watch-gave-up', ({ broadcasterId }) => {
-  reconnecting.set(broadcasterId, 'gave-up');
-  render();
-});
+mosaicPanel.on(() => render());
+peersPanel.on(() => render());
 
-retryNowBtn.onclick = () => {
-  const [broadcasterId] = reconnecting.keys();
-  if (broadcasterId) webrtc.retryNow(broadcasterId);
-};
+retryNowBtn.onclick = () => mosaicPanel.retryReconnecting();
 
 function peerName(id) {
   const p = peers.find((x) => x.id === id);
   return p ? p.name : 'alguém';
-}
-
-function tileBasis(count) {
-  if (count <= 1) return '78%';
-  const columns = Math.ceil(Math.sqrt(count));
-  const gapPx = 12;
-  const compensate = (gapPx * (columns - 1)) / columns;
-  return `calc(${100 / columns}% - ${compensate}px)`;
-}
-
-function renderMosaic() {
-  const activeIds = [];
-  if (webrtc.isSharing()) activeIds.push('self');
-  for (const id of remoteStreams.keys()) activeIds.push(id);
-
-  for (const id of [...tileEls.keys()]) {
-    if (!activeIds.includes(id)) {
-      tileEls.get(id).el.remove();
-      tileEls.delete(id);
-    }
-  }
-
-  const basis = tileBasis(activeIds.length);
-
-  for (const id of activeIds) {
-    let entry = tileEls.get(id);
-    if (!entry) {
-      const el = document.createElement('div');
-      el.className = 'tile live';
-      const video = document.createElement('video');
-      video.autoplay = true;
-      video.playsInline = true;
-      video.muted = id === 'self' || mutedTiles.has(id);
-      const badge = document.createElement('div');
-      badge.className = 'tileBadge';
-      badge.innerHTML = '<span class="liveDot"></span><span class="tileBadgeName"></span><span class="tileMeta"></span>';
-      const actions = document.createElement('div');
-      actions.className = 'tileActions';
-      if (id !== 'self') {
-        const muteBtn = document.createElement('button');
-        muteBtn.className = 'btn btn-secondary btn-icon';
-        const syncMuteIcon = () => {
-          muteBtn.title = video.muted ? 'Ativar áudio' : 'Silenciar';
-          muteBtn.innerHTML = video.muted ? ICON_VOLUME_OFF : ICON_VOLUME_ON;
-        };
-        syncMuteIcon();
-        muteBtn.onclick = () => {
-          video.muted = !video.muted;
-          if (video.muted) mutedTiles.add(id);
-          else mutedTiles.delete(id);
-          syncMuteIcon();
-        };
-        actions.appendChild(muteBtn);
-      }
-      const fsBtn = document.createElement('button');
-      fsBtn.className = 'btn btn-secondary btn-icon';
-      fsBtn.title = 'Tela cheia';
-      fsBtn.innerHTML = ICON_FULLSCREEN;
-      fsBtn.onclick = () => video.requestFullscreen();
-      actions.appendChild(fsBtn);
-      el.append(video, badge, actions);
-      mosaicView.appendChild(el);
-      entry = { el, videoEl: video, badgeName: badge.querySelector('.tileBadgeName'), badgeMeta: badge.querySelector('.tileMeta') };
-      tileEls.set(id, entry);
-    }
-    entry.el.style.flexBasis = basis;
-    entry.el.style.maxWidth = basis;
-
-    const stream = id === 'self' ? webrtc.getLocalStream() : remoteStreams.get(id);
-    if (stream && entry.videoEl.srcObject !== stream) entry.videoEl.srcObject = stream;
-
-    entry.badgeName.textContent = id === 'self' ? 'Você' : peerName(id);
-    const s = statsByPeer.get(id);
-    entry.badgeMeta.textContent = s ? statsMetaText(s) : '';
-  }
-}
-
-function statsMetaText(s) {
-  const fps = s.fps != null ? `${Math.round(s.fps)} fps` : '';
-  const kbps = s.kbps != null ? (s.kbps >= 1000 ? `${(s.kbps / 1000).toFixed(1)} Mbps` : `${s.kbps} kbps`) : '';
-  return [fps, kbps].filter(Boolean).join(' · ');
-}
-
-webrtc.on('stats', (s) => {
-  statsByPeer.set(s.peerId, s);
-  const entry = tileEls.get(s.peerId);
-  if (entry) entry.badgeMeta.textContent = statsMetaText(s);
-  updateSidebarStats();
-});
-
-function updateSidebarStats() {
-  let s = null;
-  for (const id of remoteStreams.keys()) {
-    if (statsByPeer.has(id)) {
-      s = statsByPeer.get(id);
-      break;
-    }
-  }
-  if (!s) {
-    for (const v of statsByPeer.values()) {
-      if (v.role === 'broadcast') {
-        s = v;
-        break;
-      }
-    }
-  }
-  statRoute.textContent = s ? (s.route === 'turn' ? 'via TURN' : 'P2P direto') : '—';
-  statPing.textContent = s && s.rttMs != null ? `${s.rttMs} ms` : '—';
-  statLoss.textContent = s && s.lossPct != null ? `${s.lossPct}%` : '—';
-}
-
-// ---------- pessoas ----------
-
-function renderPeers() {
-  peopleHeading.textContent = `Na sala · ${peers.length}`;
-  peersEl.innerHTML = '';
-  for (const p of peers) {
-    const isMe = p.id === signaling.myId();
-    const row = document.createElement('div');
-    row.className = 'peerRow' + (isMe ? ' me' : '');
-
-    const avatar = document.createElement('span');
-    avatar.className = 'peerAvatar' + (isMe ? ' accent' : '');
-    avatar.textContent = initialLetter(p.name);
-
-    const name = document.createElement('span');
-    name.className = 'peerName';
-    name.textContent = p.name;
-
-    const status = document.createElement('span');
-    status.className = 'peerStatus';
-    status.textContent = isMe ? (webrtc.isSharing() ? 'você · transmitindo' : 'você') : p.broadcasting ? 'transmitindo' : '';
-
-    const trailing = document.createElement('div');
-    trailing.className = 'peerTrailing';
-    if (!isMe && p.broadcasting) {
-      const watching = includedWatch.has(p.id);
-      const eyeBtn = document.createElement('button');
-      eyeBtn.className = 'peerIconBtn' + (watching ? '' : ' off');
-      eyeBtn.title = watching ? 'Parar de assistir' : 'Assistir';
-      eyeBtn.innerHTML = watching ? ICON_EYE_OPEN : ICON_EYE_CLOSED;
-      eyeBtn.onclick = () => toggleWatch(p.id);
-      trailing.appendChild(eyeBtn);
-    }
-    trailing.appendChild(status);
-
-    row.append(avatar, name, trailing);
-    peersEl.appendChild(row);
-  }
 }
 
 // ---------- rail ----------
@@ -520,18 +322,18 @@ sidebarToggleBtn.onclick = () => {
 // ---------- reconciliação de tela ----------
 
 function render() {
-  const [reconnectingId] = reconnecting.keys();
-  const showError = reconnectingId !== undefined;
+  const reconnectState = mosaicPanel.getReconnectState();
+  const showError = !!reconnectState;
   errorView.hidden = !showError;
   if (showError) {
-    const attempt = reconnecting.get(reconnectingId);
+    const { id, attempt } = reconnectState;
     errorText.textContent =
       attempt === 'gave-up'
-        ? `Não foi possível reconectar com ${peerName(reconnectingId)}.`
-        : `A conexão direta com ${peerName(reconnectingId)} caiu. Tentando de novo — tentativa ${attempt} de 5.`;
+        ? `Não foi possível reconectar com ${peerName(id)}.`
+        : `A conexão direta com ${peerName(id)} caiu. Tentando de novo — tentativa ${attempt} de 5.`;
   }
 
-  const tileCount = (webrtc.isSharing() ? 1 : 0) + remoteStreams.size;
+  const tileCount = mosaicPanel.getTileCount();
   const showEmpty = !showError && tileCount === 0;
   emptyView.hidden = !showEmpty;
   if (showEmpty) {
@@ -546,7 +348,7 @@ function render() {
   }
 
   const showMosaic = !showError && tileCount > 0;
-  renderMosaic();
+  mosaicPanel.render(peers);
   mosaicView.hidden = !showMosaic;
 
   streamsTag.textContent = tileCount === 0 ? 'nenhuma tela ativa' : tileCount === 1 ? '1 tela ativa' : `${tileCount} telas ativas`;
@@ -560,8 +362,7 @@ function render() {
     sharingMeta.textContent = `${n} ${n === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}`;
   }
 
-  renderPeers();
-  updateSidebarStats();
+  peersPanel.render(peers);
 }
 
 // ---------- sinalização ----------
@@ -578,7 +379,7 @@ signaling.on('disconnected', () => setSignalStatus('Sinalização caiu — recon
 
 signaling.on('reconnected', () => {
   webrtc.resyncConnections();
-  reconnecting.clear();
+  mosaicPanel.clearReconnecting();
   render();
 });
 
@@ -600,87 +401,9 @@ signaling.on('join-error', () => {
 signaling.on('room-list', ({ rooms }) => renderRoomList(rooms));
 
 signaling.on('presence', ({ clients }) => {
-  const nowBroadcasting = new Set(clients.filter((p) => p.broadcasting && p.id !== signaling.myId()).map((p) => p.id));
-  for (const id of nowBroadcasting) {
-    if (!knownBroadcasting.has(id)) showBroadcastBanner(id, clients);
-  }
-  for (const id of knownBroadcasting) {
-    if (!nowBroadcasting.has(id)) {
-      removeBroadcastBanner(id);
-      dismissedBroadcasts.delete(id);
-    }
-  }
-  knownBroadcasting = nowBroadcasting;
-
   peers = clients;
-  refreshWatch();
   render();
 });
-
-function refreshWatch() {
-  const activeBroadcastIds = new Set(peers.filter((p) => p.broadcasting && p.id !== signaling.myId()).map((p) => p.id));
-  for (const id of [...includedWatch]) if (!activeBroadcastIds.has(id)) includedWatch.delete(id);
-  const desired = [...activeBroadcastIds].filter((id) => includedWatch.has(id));
-  webrtc.watchAll(desired);
-}
-
-function toggleWatch(id) {
-  if (includedWatch.has(id)) includedWatch.delete(id);
-  else includedWatch.add(id);
-  removeBroadcastBanner(id);
-  refreshWatch();
-  render();
-}
-
-// ---------- banner de "está transmitindo" ----------
-
-function showBroadcastBanner(id, clientsList) {
-  if (includedWatch.has(id) || dismissedBroadcasts.has(id) || activeBanners.has(id)) return;
-  const p = clientsList.find((c) => c.id === id);
-  const name = p ? p.name : 'alguém';
-
-  const el = document.createElement('div');
-  el.className = 'broadcastBanner';
-
-  const avatar = document.createElement('span');
-  avatar.className = 'peerAvatar';
-  avatar.textContent = initialLetter(name);
-
-  const text = document.createElement('span');
-  text.className = 'broadcastBannerText';
-  text.textContent = `${name} está transmitindo`;
-
-  const actions = document.createElement('div');
-  actions.className = 'broadcastBannerActions';
-
-  const eyeBtn = document.createElement('button');
-  eyeBtn.className = 'btn btn-secondary btn-icon';
-  eyeBtn.title = 'Assistir';
-  eyeBtn.innerHTML = ICON_EYE_CLOSED;
-  eyeBtn.onclick = () => toggleWatch(id);
-
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'btn btn-secondary btn-icon';
-  closeBtn.title = 'Dispensar';
-  closeBtn.textContent = '×';
-  closeBtn.onclick = () => {
-    dismissedBroadcasts.add(id);
-    removeBroadcastBanner(id);
-  };
-
-  actions.append(eyeBtn, closeBtn);
-  el.append(avatar, text, actions);
-  broadcastBanners.appendChild(el);
-  activeBanners.set(id, el);
-}
-
-function removeBroadcastBanner(id) {
-  const el = activeBanners.get(id);
-  if (el) {
-    el.remove();
-    activeBanners.delete(id);
-  }
-}
 
 signaling.on('signal', ({ from, data }) => {
   webrtc.handleSignal(from, data);
