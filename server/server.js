@@ -35,6 +35,10 @@ function roomMembers(roomId) {
   return [...room.members].map((id) => clients.get(id)).filter(Boolean);
 }
 
+function activityWatcherCount(roomId) {
+  return roomMembers(roomId).filter((c) => c.activityWatching).length;
+}
+
 function broadcastPresence(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
@@ -42,7 +46,7 @@ function broadcastPresence(roomId) {
     const c = clients.get(id);
     return { id, name: c.name, broadcasting: c.broadcasting };
   });
-  const msg = JSON.stringify({ type: 'presence', clients: list });
+  const msg = JSON.stringify({ type: 'presence', clients: list, activityWatcherCount: activityWatcherCount(roomId) });
   for (const c of roomMembers(roomId)) {
     if (c.ws.readyState === WebSocket.OPEN) c.ws.send(msg);
   }
@@ -96,6 +100,7 @@ function leaveRoom(id) {
   const oldRoomId = me.roomId;
   me.roomId = null;
   me.broadcasting = false;
+  me.activityWatching = false;
 
   const room = rooms.get(oldRoomId);
   if (room) {
@@ -109,7 +114,7 @@ function leaveRoom(id) {
 
 wss.on('connection', (ws) => {
   const id = String(nextId++);
-  clients.set(id, { ws, name: `Amigo ${id}`, roomId: null, broadcasting: false });
+  clients.set(id, { ws, name: `Amigo ${id}`, roomId: null, broadcasting: false, activityWatching: false });
   ws.send(JSON.stringify({ type: 'welcome', id }));
   broadcastRoomList();
 
@@ -118,15 +123,28 @@ wss.on('connection', (ws) => {
     ws.isAlive = true;
   });
 
-  ws.on('message', (raw) => {
+  ws.on('message', (raw, isBinary) => {
+    const me = clients.get(id);
+    if (!me) return;
+
+    // Chunk de mídia codificado (vídeo/áudio) pra relay de Activity — o
+    // servidor não entende o conteúdo, só repassa cru pra quem assiste pela
+    // Activity na mesma sala, mantendo a ordem com a mensagem de meta que
+    // vem logo antes em texto.
+    if (isBinary) {
+      if (me.roomId === null || !me.broadcasting) return;
+      for (const c of roomMembers(me.roomId)) {
+        if (c.activityWatching && c.ws.readyState === WebSocket.OPEN) c.ws.send(raw, { binary: true });
+      }
+      return;
+    }
+
     let msg;
     try {
       msg = JSON.parse(raw);
     } catch {
       return;
     }
-    const me = clients.get(id);
-    if (!me) return;
 
     switch (msg.type) {
       case 'ping':
@@ -158,6 +176,30 @@ wss.on('connection', (ws) => {
         me.broadcasting = false;
         broadcastPresence(me.roomId);
         break;
+
+      case 'activity-watch':
+        if (me.roomId === null) return;
+        me.activityWatching = true;
+        broadcastPresence(me.roomId);
+        break;
+
+      case 'activity-unwatch':
+        if (me.roomId === null) return;
+        me.activityWatching = false;
+        broadcastPresence(me.roomId);
+        break;
+
+      // Meta de um chunk de mídia codificado — vem em texto, logo seguida
+      // pela mensagem binária com os bytes crus. O servidor só repassa pros
+      // mesmos destinatários do binário, na mesma ordem.
+      case 'media-chunk-meta': {
+        if (me.roomId === null || !me.broadcasting) return;
+        const metaMsg = JSON.stringify(msg);
+        for (const c of roomMembers(me.roomId)) {
+          if (c.activityWatching && c.ws.readyState === WebSocket.OPEN) c.ws.send(metaMsg);
+        }
+        break;
+      }
 
       case 'chat': {
         if (me.roomId === null) return;
