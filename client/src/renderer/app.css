@@ -168,7 +168,7 @@ body {
 }
 
 .lobbyFeatures {
-  margin-top: auto;
+  margin-top: 48px;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -207,14 +207,20 @@ body {
 .lobbyPanel {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-6);
-  padding: 32px 56px 32px 0;
+  padding: 64px 56px 32px 0;
 }
 
 .joinRow {
   display: flex;
   gap: 8px;
+}
+
+/* o espaçamento largo ajuda a ler o código já digitado, mas no placeholder
+   só fica parecendo texto quebrado — mantém normal só ali. */
+#roomCodeInput::placeholder {
+  letter-spacing: normal;
 }
 
 .joinRow .input {

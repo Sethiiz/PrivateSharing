@@ -404,7 +404,6 @@ TDG.webrtc = (() => {
     switchScreen,
     stopSharing,
     watchAll,
-    stopAllWatching,
     retryNow,
     handleSignal,
     reset,

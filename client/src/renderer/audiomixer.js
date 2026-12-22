@@ -157,6 +157,5 @@ TDG.audioMixer = (() => {
     refreshSessions,
     toggleBlocked,
     isBlocked,
-    isStarted: () => started,
   };
 })();

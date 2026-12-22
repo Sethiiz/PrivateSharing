@@ -125,10 +125,6 @@ TDG.signaling = (() => {
       currentPassword = null;
       send({ type: 'leave-room' });
     },
-    setName(name) {
-      TDG.signaling.setMyName(name);
-      send({ type: 'set-name', name });
-    },
     sendChat(text) {
       send({ type: 'chat', text });
     },

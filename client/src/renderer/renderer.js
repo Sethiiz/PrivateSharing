@@ -294,11 +294,11 @@ switchScreenBtn.onclick = async () => {
   }
 };
 
-// ---------- áudio por app ----------
-
-function appInitial(name) {
+function initialLetter(name) {
   return (name || '?').charAt(0).toUpperCase();
 }
+
+// ---------- áudio por app ----------
 
 async function renderAudioMixerGrid() {
   const sessions = await appAudioMixer.refreshSessions();
@@ -317,7 +317,7 @@ async function renderAudioMixerGrid() {
     } else {
       const fallback = document.createElement('span');
       fallback.className = 'audioMixerCellFallback';
-      fallback.textContent = appInitial(s.name);
+      fallback.textContent = initialLetter(s.name);
       cell.appendChild(fallback);
     }
 
@@ -505,7 +505,7 @@ function renderPeers() {
 
     const avatar = document.createElement('span');
     avatar.className = 'peerAvatar' + (isMe ? ' accent' : '');
-    avatar.textContent = (p.name || '?').charAt(0).toUpperCase();
+    avatar.textContent = initialLetter(p.name);
 
     const name = document.createElement('span');
     name.className = 'peerName';
@@ -851,7 +851,7 @@ function showBroadcastBanner(id, clientsList) {
 
   const avatar = document.createElement('span');
   avatar.className = 'peerAvatar';
-  avatar.textContent = (name || '?').charAt(0).toUpperCase();
+  avatar.textContent = initialLetter(name);
 
   const text = document.createElement('span');
   text.className = 'broadcastBannerText';

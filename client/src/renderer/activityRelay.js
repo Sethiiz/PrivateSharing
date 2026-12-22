@@ -199,9 +199,4 @@ TDG.activityRelay = (() => {
     watcherCount = msg.activityWatcherCount || 0;
     evaluate();
   });
-
-  return {
-    getWatcherCount: () => watcherCount,
-    isActive: () => active,
-  };
 })();
