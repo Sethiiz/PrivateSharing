@@ -39,11 +39,33 @@ TDG.activityRelay = (() => {
   }
 
   async function runVideoLoop(track) {
-    const processor = new MediaStreamTrackProcessor({ track });
-    videoReader = processor.readable.getReader();
     const settings = track.getSettings();
     const width = settings.width || 1280;
     const height = settings.height || 720;
+
+    // Não lê a track de captura de tela direto: um segundo consumidor via
+    // MediaStreamTrackProcessor disputa frames com o WebRTC pela mesma
+    // sessão do Windows Graphics Capture e derruba a captura (erros reais
+    // "ProcessFrame failed" no processo nativo, confirmado testando dentro
+    // do Discord de verdade). Em vez disso, desenha a track num <video> +
+    // <canvas> escondidos — um consumo leve, igual um preview normal — e lê
+    // os frames codificáveis de lá.
+    const videoEl = document.createElement('video');
+    videoEl.muted = true;
+    videoEl.srcObject = new MediaStream([track]);
+    await videoEl.play();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { desynchronized: true });
+    const drawTimer = setInterval(() => {
+      if (videoEl.readyState >= 2) ctx.drawImage(videoEl, 0, 0, width, height);
+    }, Math.round(1000 / TARGET_FPS));
+
+    const canvasTrack = canvas.captureStream(TARGET_FPS).getVideoTracks()[0];
+    const processor = new MediaStreamTrackProcessor({ track: canvasTrack });
+    videoReader = processor.readable.getReader();
 
     videoEncoder = new VideoEncoder({
       output: (chunk) => sendChunk('video', chunk, { codec: 'vp8', codedWidth: width, codedHeight: height }),
@@ -53,26 +75,30 @@ TDG.activityRelay = (() => {
 
     videoLoopStopped = false;
     let frameCount = 0;
-    const minFrameIntervalUs = (1_000_000 / TARGET_FPS) * 0.9;
-    let lastEncodedTs = -Infinity;
 
-    while (!videoLoopStopped) {
-      let result;
-      try {
-        result = await videoReader.read();
-      } catch {
-        break;
-      }
-      if (result.done) break;
-      const frame = result.value;
-      if (frame.timestamp - lastEncodedTs < minFrameIntervalUs || videoEncoder.encodeQueueSize > 2) {
+    try {
+      while (!videoLoopStopped) {
+        let result;
+        try {
+          result = await videoReader.read();
+        } catch {
+          break;
+        }
+        if (result.done) break;
+        const frame = result.value;
+        if (videoEncoder.encodeQueueSize > 2) {
+          frame.close();
+          continue;
+        }
+        videoEncoder.encode(frame, { keyFrame: frameCount % 60 === 0 });
+        frameCount++;
         frame.close();
-        continue;
       }
-      lastEncodedTs = frame.timestamp;
-      videoEncoder.encode(frame, { keyFrame: frameCount % 60 === 0 });
-      frameCount++;
-      frame.close();
+    } finally {
+      clearInterval(drawTimer);
+      videoEl.pause();
+      videoEl.srcObject = null;
+      canvasTrack.stop();
     }
   }
 
