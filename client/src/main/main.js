@@ -22,6 +22,11 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      // Sem isso, o Chromium limita os timers/requestAnimationFrame da janela
+      // quando ela perde o foco (comportamento pensado pra abas em segundo
+      // plano), derrubando a performance de quem está compartilhando a tela
+      // assim que troca de janela.
+      backgroundThrottling: false,
     },
   });
   mainWindow.once('ready-to-show', () => {

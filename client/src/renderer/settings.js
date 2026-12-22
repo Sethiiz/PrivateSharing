@@ -1,7 +1,7 @@
 window.TDG = window.TDG || {};
 
 TDG.settings = (() => {
-  const DEFAULT_SIGNAL_URL = 'wss://privatesharing.onrender.com';
+  const DEFAULT_SIGNAL_URL = 'wss://64-177-209-217.nip.io/signal';
 
   function get(key, fallback) {
     const v = localStorage.getItem(key);

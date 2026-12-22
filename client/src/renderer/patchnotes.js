@@ -29,4 +29,9 @@ TDG.patchNotes = {
     'Corrigido: o app ia ficando mais pesado/travado durante compartilhamentos longos — o "Áudio por app" reiniciava a captura de apps toda hora sem necessidade. Agora só reinicia quando o app realmente fecha.',
   ],
   '1.0.19': ['Update de Halloween??'],
+  '1.1.0': [
+    'Novo: dá pra assistir a tela compartilhada direto numa Discord Activity, sem instalar o app — quem compartilha continua usando o app normal.',
+    'Corrigido: a performance de quem está compartilhando caía bastante ao trocar de janela/aba (o Electron limitava a janela em segundo plano).',
+    'Servidor de sinalização migrado pra uma infraestrutura própria, mais estável que o antigo.',
+  ],
 };
