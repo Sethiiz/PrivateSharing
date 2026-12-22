@@ -1,4 +1,4 @@
-const { signaling, webrtc, settings, theme, audioMixer: appAudioMixer } = TDG;
+const { signaling, webrtc, settings, theme, audioMixer: appAudioMixer, configPanel } = TDG;
 
 function syncAppIcon(themeId) {
   if (window.appIcon) window.appIcon.set(themeId === 'halloween' ? 'halloween' : 'default');
@@ -54,27 +54,6 @@ const copyCodeBtn = document.getElementById('copyCodeBtn');
 const streamsTag = document.getElementById('streamsTag');
 const shareBtn = document.getElementById('shareBtn');
 const leaveRoomBtn = document.getElementById('leaveRoomBtn');
-const updateBanner = document.getElementById('updateBanner');
-const updateBannerBtn = document.getElementById('updateBannerBtn');
-
-const configDialog = document.getElementById('configDialog');
-const signalUrlInput = document.getElementById('signalUrlInput');
-const testSignalBtn = document.getElementById('testSignalBtn');
-const testSignalResult = document.getElementById('testSignalResult');
-const iceStunOnly = document.getElementById('iceStunOnly');
-const iceStunTurn = document.getElementById('iceStunTurn');
-const turnFields = document.getElementById('turnFields');
-const turnHostInput = document.getElementById('turnHostInput');
-const turnUserInput = document.getElementById('turnUserInput');
-const turnPassInput = document.getElementById('turnPassInput');
-const shareQualitySeg = document.getElementById('shareQualitySeg');
-const themeSwatches = document.getElementById('themeSwatches');
-const themeSwatchesColorblind = document.getElementById('themeSwatchesColorblind');
-const themeSwatchesHalloween = document.getElementById('themeSwatchesHalloween');
-const halloweenThemeSection = document.getElementById('halloweenThemeSection');
-const toastEl = document.getElementById('toast');
-const saveConfigBtn = document.getElementById('saveConfigBtn');
-const cancelConfigBtn = document.getElementById('cancelConfigBtn');
 
 const emptyView = document.getElementById('emptyView');
 const emptyTitle = document.getElementById('emptyTitle');
@@ -85,7 +64,6 @@ const emptyRoomCode = document.getElementById('emptyRoomCode');
 const errorView = document.getElementById('errorView');
 const errorText = document.getElementById('errorText');
 const retryNowBtn = document.getElementById('retryNowBtn');
-const errorConfigBtn = document.getElementById('errorConfigBtn');
 
 const mosaicView = document.getElementById('mosaicView');
 
@@ -100,21 +78,12 @@ const audioMixerGrid = document.getElementById('audioMixerGrid');
 const audioMixerEmpty = document.getElementById('audioMixerEmpty');
 const closeAudioMixerBtn = document.getElementById('closeAudioMixerBtn');
 
-const patchNotesDialog = document.getElementById('patchNotesDialog');
-const patchNotesTitle = document.getElementById('patchNotesTitle');
-const patchNotesList = document.getElementById('patchNotesList');
-const closePatchNotesBtn = document.getElementById('closePatchNotesBtn');
-const openPatchNotesBtn = document.getElementById('openPatchNotesBtn');
-
 const peopleHeading = document.getElementById('peopleHeading');
 const peersEl = document.getElementById('peers');
 const statRoute = document.getElementById('statRoute');
 const statPing = document.getElementById('statPing');
 const statLoss = document.getElementById('statLoss');
 const statSignal = document.getElementById('statSignal');
-
-const chatMessages = document.getElementById('chatMessages');
-const chatInput = document.getElementById('chatInput');
 
 const broadcastBanners = document.getElementById('broadcastBanners');
 
@@ -123,7 +92,6 @@ const broadcastBanners = document.getElementById('broadcastBanners');
 let peers = [];
 let pendingJoin = null;
 let lastRoomList = [];
-let showConfig = false;
 const remoteStreams = new Map(); // broadcasterId -> MediaStream
 const tileEls = new Map(); // 'self' | broadcasterId -> { el, videoEl }
 const reconnecting = new Map(); // broadcasterId -> attempt (number) | 'gave-up'
@@ -155,7 +123,7 @@ function showLobby() {
   statsByPeer.clear();
   includedWatch.clear();
   mutedTiles.clear();
-  showConfig = false;
+  configPanel.closePanel();
   roomScreen.hidden = true;
   lobbyScreen.hidden = false;
 }
@@ -374,10 +342,6 @@ retryNowBtn.onclick = () => {
   const [broadcasterId] = reconnecting.keys();
   if (broadcasterId) webrtc.retryNow(broadcasterId);
 };
-errorConfigBtn.onclick = () => {
-  showConfig = true;
-  render();
-};
 
 function peerName(id) {
   const p = peers.find((x) => x.id === id);
@@ -533,41 +497,11 @@ function renderPeers() {
   }
 }
 
-// ---------- chat ----------
-
-const CHAT_HISTORY_LIMIT = 300; // evita o DOM crescer sem fim numa sala aberta por muito tempo
-
-function renderChatMessage(msg) {
-  const wrap = document.createElement('div');
-  const meta = document.createElement('div');
-  meta.className = 'chatMsgMeta';
-  const time = new Date(msg.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  meta.textContent = `${msg.name} · ${time}`;
-  const bubble = document.createElement('div');
-  bubble.className = 'chatMsgBubble' + (msg.from === signaling.myId() ? ' me' : '');
-  bubble.textContent = msg.text;
-  wrap.append(meta, bubble);
-  chatMessages.appendChild(wrap);
-  while (chatMessages.childElementCount > CHAT_HISTORY_LIMIT) chatMessages.firstElementChild.remove();
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-chatInput.onkeydown = (e) => {
-  if (e.key !== 'Enter') return;
-  const text = chatInput.value.trim();
-  if (!text) return;
-  signaling.sendChat(text);
-  chatInput.value = '';
-};
-
-signaling.on('chat', renderChatMessage);
-
 // ---------- rail ----------
 
 railTelas.onclick = () => {
-  showConfig = false;
+  configPanel.closePanel();
   railTelas.classList.add('active');
-  render();
 };
 
 // ---------- sidebar recolhível ----------
@@ -583,150 +517,9 @@ sidebarToggleBtn.onclick = () => {
   settings.setSidebarCollapsed(collapsed);
 };
 
-// ---------- configurações ----------
-
-const COLORBLIND_THEME_IDS = ['green', 'red'];
-const HALLOWEEN_THEME_ID = 'halloween';
-
-for (const [id, preset] of Object.entries(theme.PRESETS)) {
-  let container = themeSwatches;
-  if (id === HALLOWEEN_THEME_ID) container = themeSwatchesHalloween;
-  else if (COLORBLIND_THEME_IDS.includes(id)) container = themeSwatchesColorblind;
-
-  const btn = document.createElement('button');
-  btn.className = 'themeSwatch';
-  btn.type = 'button';
-  btn.title = preset.label;
-  btn.dataset.themeId = id;
-  btn.style.background = preset.accent;
-  btn.onclick = () => {
-    theme.apply(id);
-    settings.setTheme(id);
-    syncAppIcon(id);
-    highlightActiveTheme();
-  };
-  container.appendChild(btn);
-}
-
-function highlightActiveTheme() {
-  const current = settings.getTheme();
-  document.querySelectorAll('.themeSwatch').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.themeId === current);
-  });
-}
-
-function showToast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toastEl.classList.remove('show'), 4000);
-}
-
-function refreshHalloweenSectionVisibility() {
-  halloweenThemeSection.hidden = !settings.getHalloweenUnlocked();
-}
-refreshHalloweenSectionVisibility();
-
-document.querySelector('.spookyO').onclick = () => {
-  if (settings.getHalloweenUnlocked()) return;
-  settings.setHalloweenUnlocked(true);
-  refreshHalloweenSectionVisibility();
-  showToast('Você desbloqueou o tema de Halloween! 🎃');
-};
-
-function openConfig() {
-  signalUrlInput.value = settings.getSignalUrl();
-  const turn = settings.getTurn();
-  iceStunOnly.checked = !turn.enabled;
-  iceStunTurn.checked = turn.enabled;
-  turnFields.hidden = !turn.enabled;
-  turnHostInput.value = turn.host;
-  turnUserInput.value = turn.user;
-  turnPassInput.value = turn.pass;
-  testSignalResult.textContent = '';
-  const shareQuality = settings.getShareQuality();
-  for (const input of shareQualitySeg.querySelectorAll('input')) input.checked = input.value === shareQuality;
-  highlightActiveTheme();
-  showConfig = true;
-  render();
-}
-
-openConfigBtn.onclick = openConfig;
-document.getElementById('lobbyConfigBtn').onclick = openConfig;
-iceStunOnly.onchange = () => (turnFields.hidden = true);
-iceStunTurn.onchange = () => (turnFields.hidden = false);
-
-cancelConfigBtn.onclick = () => {
-  showConfig = false;
-  render();
-};
-
-saveConfigBtn.onclick = () => {
-  const newUrl = signalUrlInput.value.trim() || settings.DEFAULT_SIGNAL_URL;
-  const urlChanged = newUrl !== settings.getSignalUrl();
-  settings.setSignalUrl(newUrl);
-
-  settings.setTurn({
-    enabled: iceStunTurn.checked,
-    host: turnHostInput.value.trim(),
-    user: turnUserInput.value.trim(),
-    pass: turnPassInput.value,
-  });
-
-  const qualityInput = shareQualitySeg.querySelector('input:checked');
-  if (qualityInput) settings.setShareQuality(qualityInput.value);
-
-  signalUrlLabel.textContent = newUrl;
-  if (urlChanged) signaling.connect();
-
-  showConfig = false;
-  render();
-};
-
-testSignalBtn.onclick = () => {
-  testSignalResult.textContent = 'Testando…';
-  const url = signalUrlInput.value.trim();
-  let settled = false;
-  let testWs;
-  try {
-    testWs = new WebSocket(url);
-  } catch {
-    testSignalResult.textContent = 'URL inválida.';
-    return;
-  }
-  const timeout = setTimeout(() => {
-    if (settled) return;
-    settled = true;
-    testSignalResult.textContent = 'Não respondeu a tempo.';
-    testWs.close();
-  }, 4000);
-  testWs.onmessage = (event) => {
-    if (settled) return;
-    const msg = JSON.parse(event.data);
-    if (msg.type === 'welcome') {
-      settled = true;
-      clearTimeout(timeout);
-      testSignalResult.textContent = 'Conectado com sucesso.';
-      testWs.close();
-    }
-  };
-  testWs.onerror = () => {
-    if (settled) return;
-    settled = true;
-    clearTimeout(timeout);
-    testSignalResult.textContent = 'Erro ao conectar.';
-  };
-};
-
 // ---------- reconciliação de tela ----------
 
 function render() {
-  // Configurações agora é um diálogo próprio (igual Áudio por app/Novidades),
-  // não troca mais o conteúdo da sala — fica visível por cima, e pode ser
-  // aberto tanto da sala quanto da tela inicial, antes de entrar em qualquer
-  // sala.
-  configDialog.hidden = !showConfig;
-
   const [reconnectingId] = reconnecting.keys();
   const showError = reconnectingId !== undefined;
   errorView.hidden = !showError;
@@ -892,89 +685,5 @@ function removeBroadcastBanner(id) {
 signaling.on('signal', ({ from, data }) => {
   webrtc.handleSignal(from, data);
 });
-
-// ---------- atualização automática ----------
-
-updateBannerBtn.onclick = () => window.appUpdater.install();
-window.appUpdater.onDownloaded(() => {
-  updateBanner.classList.add('show');
-});
-
-const checkUpdateBtn = document.getElementById('checkUpdateBtn');
-const checkUpdateResult = document.getElementById('checkUpdateResult');
-checkUpdateBtn.onclick = async () => {
-  checkUpdateResult.textContent = 'Verificando…';
-  const result = await window.appUpdater.checkNow();
-  if (result.status === 'up-to-date') checkUpdateResult.textContent = 'Já está na versão mais recente.';
-  else if (result.status === 'available') checkUpdateResult.textContent = `Encontrou a versão ${result.version} — baixando em segundo plano.`;
-  else checkUpdateResult.textContent = `Erro ao verificar: ${result.message}`;
-};
-
-// ---------- novidades da versão ----------
-
-closePatchNotesBtn.onclick = () => hideDialog(patchNotesDialog);
-
-function compareVersions(a, b) {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const diff = (pa[i] || 0) - (pb[i] || 0);
-    if (diff !== 0) return diff;
-  }
-  return 0;
-}
-
-function getSortedVersions() {
-  return Object.keys(TDG.patchNotes).sort(compareVersions);
-}
-
-// versions: lista de versões a mostrar, da mais antiga pra mais nova.
-function renderPatchNotes(versions, title) {
-  patchNotesTitle.textContent = title;
-  patchNotesList.innerHTML = '';
-  const newestFirst = [...versions].reverse();
-  const showGroupTitles = newestFirst.length > 1;
-  for (const v of newestFirst) {
-    const notes = TDG.patchNotes[v];
-    if (!notes) continue;
-    const group = document.createElement('div');
-    group.className = 'patchNotesGroup';
-    if (showGroupTitles) {
-      const header = document.createElement('div');
-      header.className = 'patchNotesGroupTitle';
-      header.textContent = `Versão ${v}`;
-      group.appendChild(header);
-    }
-    const ul = document.createElement('ul');
-    for (const line of notes) {
-      const li = document.createElement('li');
-      li.textContent = line;
-      ul.appendChild(li);
-    }
-    group.appendChild(ul);
-    patchNotesList.appendChild(group);
-  }
-  showDialog(patchNotesDialog);
-}
-
-const showAllPatchNotes = () => renderPatchNotes(getSortedVersions(), 'Histórico de novidades');
-openPatchNotesBtn.onclick = showAllPatchNotes;
-document.getElementById('lobbyPatchNotesBtn').onclick = showAllPatchNotes;
-
-async function checkPatchNotes() {
-  const version = await window.appInfo.getVersion();
-  document.getElementById('appVersionText').textContent = `Versão ${version}`;
-  const lastSeen = localStorage.getItem('lastSeenVersion');
-  if (lastSeen && lastSeen !== version) {
-    const unseen = getSortedVersions().filter(
-      (v) => compareVersions(v, lastSeen) > 0 && compareVersions(v, version) <= 0 && TDG.patchNotes[v]
-    );
-    if (unseen.length > 0) {
-      renderPatchNotes(unseen, unseen.length === 1 ? `Novidades da versão ${unseen[0]}` : 'Novidades desde sua última visita');
-    }
-  }
-  localStorage.setItem('lastSeenVersion', version);
-}
-checkPatchNotes();
 
 signaling.connect();
