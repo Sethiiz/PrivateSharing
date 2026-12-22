@@ -14,6 +14,15 @@
   </div>
 
   <div id="lobbyScreen" class="screen">
+    <div class="rail">
+      <button class="railBtn railBtnBottom" id="lobbyPatchNotesBtn" title="Novidades">
+        <svg width="17" height="17" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.4"></path><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.4"></path><path d="M9 13h6M9 17h6" stroke="currentColor" stroke-width="1.4"></path></svg>
+      </button>
+      <button class="railBtn" id="lobbyConfigBtn" title="Configurações">
+        <svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.4"></circle><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"></circle></svg>
+      </button>
+    </div>
+
     <div class="lobbyHero">
       <span class="lobbyKicker">Sem cadastro · ponto a ponto</span>
       <h1>Private Sharing</h1>
@@ -118,7 +127,10 @@
       <button class="railBtn active" id="railTelas" title="Telas">
         <svg width="17" height="17" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"></rect><path d="M9 21h6" stroke="currentColor" stroke-width="1.4"></path></svg>
       </button>
-      <button class="railBtn railBtnBottom" id="openConfigBtn" title="Configurações">
+      <button class="railBtn railBtnBottom" id="openPatchNotesBtn" title="Novidades">
+        <svg width="17" height="17" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.4"></path><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.4"></path><path d="M9 13h6M9 17h6" stroke="currentColor" stroke-width="1.4"></path></svg>
+      </button>
+      <button class="railBtn" id="openConfigBtn" title="Configurações">
         <svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.4"></circle><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"></circle></svg>
       </button>
     </div>
@@ -142,7 +154,84 @@
       <div id="broadcastBanners" class="broadcastBanners"></div>
 
       <div id="roomBody" class="roomBody">
-        <div id="configView" class="configView" hidden>
+        <div id="emptyView" class="centeredView" hidden>
+          <svg width="44" height="44" viewBox="0 0 24 24" style="color:var(--color-neutral-800)"><rect x="2" y="4" width="20" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.1"></rect><path d="M9 21h6M12 17v4" stroke="currentColor" stroke-width="1.1"></path></svg>
+          <div class="centeredTitle" id="emptyTitle">Ninguém está compartilhando</div>
+          <p class="text-muted" id="emptySubtitle">Assim que alguém da sala começar, a tela aparece aqui. Você também pode começar.</p>
+          <button class="btn btn-primary" id="emptyShareBtn">Compartilhar minha tela</button>
+          <div class="inviteHint"><span class="mono accent" id="emptyRoomCode"></span><span>é o código para convidar alguém</span></div>
+        </div>
+
+        <div id="errorView" class="centeredView errorView" hidden>
+          <span class="spinner"></span>
+          <div class="centeredTitle">Reconectando à sala</div>
+          <p class="text-muted" id="errorText"></p>
+          <div class="errorActions">
+            <button class="btn btn-primary" id="retryNowBtn">Tentar agora</button>
+            <button class="btn btn-secondary" id="errorConfigBtn">Abrir configurações</button>
+          </div>
+          <p class="text-muted" style="font-size:12px">Se a rede usa NAT restritivo, um servidor TURN resolve. O servidor de sinalização continua respondendo.</p>
+        </div>
+
+        <div id="mosaicView" class="mosaicView" hidden></div>
+      </div>
+
+      <div id="sharingBanner" class="sharingBanner" hidden>
+        <span class="sharingLive"><span class="liveDot"></span>você está compartilhando</span>
+        <span class="sharingMeta" id="sharingMeta"></span>
+        <div class="sharingActions">
+          <button class="btn btn-secondary" id="audioMixerBtn">Áudio por app</button>
+          <button class="btn btn-secondary" id="switchScreenBtn">Trocar tela</button>
+          <button class="btn btn-secondary" id="stopShareBtn">Parar</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="audioMixerDialog" class="dialog-backdrop" hidden>
+      <div class="dialog audioMixerDialog">
+        <div class="dialog-title">Áudio por app</div>
+        <p class="text-muted" style="font-size:13px">Clique num app pra bloquear o áudio dele na transmissão.</p>
+        <div id="audioMixerGrid" class="audioMixerGrid"></div>
+        <p class="text-muted" id="audioMixerEmpty" style="font-size:13px" hidden>Nenhum app com áudio ativo no momento.</p>
+        <div class="dialog-actions">
+          <button class="btn btn-secondary" id="closeAudioMixerBtn">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+
+    <button class="sidebarToggleBtn" id="sidebarToggleBtn" title="Recolher painel">
+      <svg width="12" height="12" viewBox="0 0 16 16"><path d="M10 2L4 8l6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </button>
+
+    <div class="sidebar">
+      <div class="sidebarPeople">
+        <h6 id="peopleHeading">Na sala</h6>
+        <div id="peers" class="peersList"></div>
+      </div>
+
+      <div class="card elev-sm sidebarStats">
+        <h6>Conexã<span class="spookyO"><span class="spookyOLetter">o</span><img class="spookyOIcon" src="../static/svg/jack-o-lantern-svgrepo-com.svg" alt="" /></span></h6>
+        <div class="statRow"><span>Rota</span><span id="statRoute">—</span></div>
+        <div class="statRow"><span>Latência</span><span id="statPing">—</span></div>
+        <div class="statRow"><span>Perda</span><span id="statLoss">—</span></div>
+        <div class="statRow"><span>Sinalização</span><span id="statSignal">—</span></div>
+      </div>
+
+      <div class="sidebarChat">
+        <div class="chatHeading"><h6>Conversa</h6><span>só nesta sala</span></div>
+        <div id="chatMessages" class="chatMessages"></div>
+        <div class="chatInputRow">
+          <input class="input" id="chatInput" placeholder="Escrever mensagem" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <div id="configDialog" class="dialog-backdrop" hidden>
+      <div class="dialog configDialogBox">
+        <div id="configView" class="configView">
           <div>
             <h4>Configurações</h4>
             <p class="text-muted">Valem para todas as salas deste computador.</p>
@@ -213,89 +302,18 @@
           </div>
           <p class="text-muted" id="checkUpdateResult" style="font-size:12px"></p>
         </div>
-
-        <div id="emptyView" class="centeredView" hidden>
-          <svg width="44" height="44" viewBox="0 0 24 24" style="color:var(--color-neutral-800)"><rect x="2" y="4" width="20" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.1"></rect><path d="M9 21h6M12 17v4" stroke="currentColor" stroke-width="1.1"></path></svg>
-          <div class="centeredTitle" id="emptyTitle">Ninguém está compartilhando</div>
-          <p class="text-muted" id="emptySubtitle">Assim que alguém da sala começar, a tela aparece aqui. Você também pode começar.</p>
-          <button class="btn btn-primary" id="emptyShareBtn">Compartilhar minha tela</button>
-          <div class="inviteHint"><span class="mono accent" id="emptyRoomCode"></span><span>é o código para convidar alguém</span></div>
-        </div>
-
-        <div id="errorView" class="centeredView errorView" hidden>
-          <span class="spinner"></span>
-          <div class="centeredTitle">Reconectando à sala</div>
-          <p class="text-muted" id="errorText"></p>
-          <div class="errorActions">
-            <button class="btn btn-primary" id="retryNowBtn">Tentar agora</button>
-            <button class="btn btn-secondary" id="errorConfigBtn">Abrir configurações</button>
-          </div>
-          <p class="text-muted" style="font-size:12px">Se a rede usa NAT restritivo, um servidor TURN resolve. O servidor de sinalização continua respondendo.</p>
-        </div>
-
-        <div id="mosaicView" class="mosaicView" hidden></div>
-      </div>
-
-      <div id="sharingBanner" class="sharingBanner" hidden>
-        <span class="sharingLive"><span class="liveDot"></span>você está compartilhando</span>
-        <span class="sharingMeta" id="sharingMeta"></span>
-        <div class="sharingActions">
-          <button class="btn btn-secondary" id="audioMixerBtn">Áudio por app</button>
-          <button class="btn btn-secondary" id="switchScreenBtn">Trocar tela</button>
-          <button class="btn btn-secondary" id="stopShareBtn">Parar</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="audioMixerDialog" class="dialog-backdrop" hidden>
-      <div class="dialog audioMixerDialog">
-        <div class="dialog-title">Áudio por app</div>
-        <p class="text-muted" style="font-size:13px">Clique num app pra bloquear o áudio dele na transmissão.</p>
-        <div id="audioMixerGrid" class="audioMixerGrid"></div>
-        <p class="text-muted" id="audioMixerEmpty" style="font-size:13px" hidden>Nenhum app com áudio ativo no momento.</p>
-        <div class="dialog-actions">
-          <button class="btn btn-secondary" id="closeAudioMixerBtn">Fechar</button>
-        </div>
       </div>
     </div>
 
     <div id="patchNotesDialog" class="dialog-backdrop" hidden>
       <div class="dialog">
-        <div class="dialog-title">Novidades da versão <span id="patchNotesVersion"></span></div>
-        <ul id="patchNotesList" class="patchNotesList"></ul>
+        <div class="dialog-title" id="patchNotesTitle">Novidades</div>
+        <div id="patchNotesList" class="patchNotesList"></div>
         <div class="dialog-actions">
           <button class="btn btn-primary" id="closePatchNotesBtn">Entendi</button>
         </div>
       </div>
     </div>
-
-    <button class="sidebarToggleBtn" id="sidebarToggleBtn" title="Recolher painel">
-      <svg width="12" height="12" viewBox="0 0 16 16"><path d="M10 2L4 8l6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-    </button>
-
-    <div class="sidebar">
-      <div class="sidebarPeople">
-        <h6 id="peopleHeading">Na sala</h6>
-        <div id="peers" class="peersList"></div>
-      </div>
-
-      <div class="card elev-sm sidebarStats">
-        <h6>Conexã<span class="spookyO"><span class="spookyOLetter">o</span><img class="spookyOIcon" src="../static/svg/jack-o-lantern-svgrepo-com.svg" alt="" /></span></h6>
-        <div class="statRow"><span>Rota</span><span id="statRoute">—</span></div>
-        <div class="statRow"><span>Latência</span><span id="statPing">—</span></div>
-        <div class="statRow"><span>Perda</span><span id="statLoss">—</span></div>
-        <div class="statRow"><span>Sinalização</span><span id="statSignal">—</span></div>
-      </div>
-
-      <div class="sidebarChat">
-        <div class="chatHeading"><h6>Conversa</h6><span>só nesta sala</span></div>
-        <div id="chatMessages" class="chatMessages"></div>
-        <div class="chatInputRow">
-          <input class="input" id="chatInput" placeholder="Escrever mensagem" />
-        </div>
-      </div>
-    </div>
-  </div>
 
   <script src="settings.js"></script>
   <script src="theme.js"></script>

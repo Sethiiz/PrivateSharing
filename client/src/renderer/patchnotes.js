@@ -37,4 +37,8 @@ TDG.patchNotes = {
   '1.1.1': [
     'Corrigido: quando duas pessoas compartilhavam a tela ao mesmo tempo uma pra outra, uma das duas via a tela preta ao tentar assistir a outra.',
   ],
+  '1.1.2': [
+    'Agora dá pra acessar as Configurações e o histórico de Novidades direto da tela inicial, sem precisar entrar numa sala primeiro.',
+    'Novo: ao pular versões (abrir o app depois de muito tempo), as novidades de todas as versões que você perdeu aparecem juntas, não só da última.',
+  ],
 };

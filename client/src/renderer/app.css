@@ -4,12 +4,29 @@
 
 .patchNotesList {
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.patchNotesGroup ul {
+  margin: 4px 0 0;
   padding-left: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+
+.patchNotesGroupTitle {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--color-text);
 }
 
 .spookyO {
@@ -127,7 +144,7 @@ body {
 
 #lobbyScreen {
   display: grid;
-  grid-template-columns: 1fr 452px;
+  grid-template-columns: 60px 1fr 452px;
   height: 100vh;
 }
 
@@ -877,12 +894,15 @@ body {
 
 /* ---------- configurações ---------- */
 
+.configDialogBox {
+  width: min(620px, 92vw);
+}
+
 .configView {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 620px;
-  height: 100%;
+  max-height: 78vh;
   overflow-y: auto;
 }
 

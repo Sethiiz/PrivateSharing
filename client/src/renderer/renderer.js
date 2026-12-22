@@ -57,7 +57,7 @@ const leaveRoomBtn = document.getElementById('leaveRoomBtn');
 const updateBanner = document.getElementById('updateBanner');
 const updateBannerBtn = document.getElementById('updateBannerBtn');
 
-const configView = document.getElementById('configView');
+const configDialog = document.getElementById('configDialog');
 const signalUrlInput = document.getElementById('signalUrlInput');
 const testSignalBtn = document.getElementById('testSignalBtn');
 const testSignalResult = document.getElementById('testSignalResult');
@@ -101,9 +101,10 @@ const audioMixerEmpty = document.getElementById('audioMixerEmpty');
 const closeAudioMixerBtn = document.getElementById('closeAudioMixerBtn');
 
 const patchNotesDialog = document.getElementById('patchNotesDialog');
-const patchNotesVersion = document.getElementById('patchNotesVersion');
+const patchNotesTitle = document.getElementById('patchNotesTitle');
 const patchNotesList = document.getElementById('patchNotesList');
 const closePatchNotesBtn = document.getElementById('closePatchNotesBtn');
+const openPatchNotesBtn = document.getElementById('openPatchNotesBtn');
 
 const peopleHeading = document.getElementById('peopleHeading');
 const peersEl = document.getElementById('peers');
@@ -651,6 +652,7 @@ function openConfig() {
 }
 
 openConfigBtn.onclick = openConfig;
+document.getElementById('lobbyConfigBtn').onclick = openConfig;
 iceStunOnly.onchange = () => (turnFields.hidden = true);
 iceStunTurn.onchange = () => (turnFields.hidden = false);
 
@@ -719,10 +721,14 @@ testSignalBtn.onclick = () => {
 // ---------- reconciliação de tela ----------
 
 function render() {
-  configView.hidden = !showConfig;
+  // Configurações agora é um diálogo próprio (igual Áudio por app/Novidades),
+  // não troca mais o conteúdo da sala — fica visível por cima, e pode ser
+  // aberto tanto da sala quanto da tela inicial, antes de entrar em qualquer
+  // sala.
+  configDialog.hidden = !showConfig;
 
   const [reconnectingId] = reconnecting.keys();
-  const showError = !showConfig && reconnectingId !== undefined;
+  const showError = reconnectingId !== undefined;
   errorView.hidden = !showError;
   if (showError) {
     const attempt = reconnecting.get(reconnectingId);
@@ -733,7 +739,7 @@ function render() {
   }
 
   const tileCount = (webrtc.isSharing() ? 1 : 0) + remoteStreams.size;
-  const showEmpty = !showConfig && !showError && tileCount === 0;
+  const showEmpty = !showError && tileCount === 0;
   emptyView.hidden = !showEmpty;
   if (showEmpty) {
     const someoneElseBroadcasting = peers.some((p) => p.broadcasting && p.id !== signaling.myId());
@@ -746,7 +752,7 @@ function render() {
     }
   }
 
-  const showMosaic = !showConfig && !showError && tileCount > 0;
+  const showMosaic = !showError && tileCount > 0;
   renderMosaic();
   mosaicView.hidden = !showMosaic;
 
@@ -908,20 +914,64 @@ checkUpdateBtn.onclick = async () => {
 
 closePatchNotesBtn.onclick = () => hideDialog(patchNotesDialog);
 
+function compareVersions(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+function getSortedVersions() {
+  return Object.keys(TDG.patchNotes).sort(compareVersions);
+}
+
+// versions: lista de versões a mostrar, da mais antiga pra mais nova.
+function renderPatchNotes(versions, title) {
+  patchNotesTitle.textContent = title;
+  patchNotesList.innerHTML = '';
+  const newestFirst = [...versions].reverse();
+  const showGroupTitles = newestFirst.length > 1;
+  for (const v of newestFirst) {
+    const notes = TDG.patchNotes[v];
+    if (!notes) continue;
+    const group = document.createElement('div');
+    group.className = 'patchNotesGroup';
+    if (showGroupTitles) {
+      const header = document.createElement('div');
+      header.className = 'patchNotesGroupTitle';
+      header.textContent = `Versão ${v}`;
+      group.appendChild(header);
+    }
+    const ul = document.createElement('ul');
+    for (const line of notes) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      ul.appendChild(li);
+    }
+    group.appendChild(ul);
+    patchNotesList.appendChild(group);
+  }
+  showDialog(patchNotesDialog);
+}
+
+const showAllPatchNotes = () => renderPatchNotes(getSortedVersions(), 'Histórico de novidades');
+openPatchNotesBtn.onclick = showAllPatchNotes;
+document.getElementById('lobbyPatchNotesBtn').onclick = showAllPatchNotes;
+
 async function checkPatchNotes() {
   const version = await window.appInfo.getVersion();
   document.getElementById('appVersionText').textContent = `Versão ${version}`;
   const lastSeen = localStorage.getItem('lastSeenVersion');
-  const notes = TDG.patchNotes[version];
-  if (lastSeen && lastSeen !== version && notes) {
-    patchNotesVersion.textContent = version;
-    patchNotesList.innerHTML = '';
-    for (const line of notes) {
-      const li = document.createElement('li');
-      li.textContent = line;
-      patchNotesList.appendChild(li);
+  if (lastSeen && lastSeen !== version) {
+    const unseen = getSortedVersions().filter(
+      (v) => compareVersions(v, lastSeen) > 0 && compareVersions(v, version) <= 0 && TDG.patchNotes[v]
+    );
+    if (unseen.length > 0) {
+      renderPatchNotes(unseen, unseen.length === 1 ? `Novidades da versão ${unseen[0]}` : 'Novidades desde sua última visita');
     }
-    showDialog(patchNotesDialog);
   }
   localStorage.setItem('lastSeenVersion', version);
 }
