@@ -121,7 +121,12 @@ TDG.webrtc = (() => {
     localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
 
     pc.onicecandidate = (e) => {
-      if (e.candidate) send({ type: 'signal', to: watcherId, data: { candidate: e.candidate } });
+      // "role" diz qual das DUAS conexões possíveis com essa pessoa (ela
+      // pode estar me assistindo E eu assistindo ela ao mesmo tempo) esse
+      // candidato pertence — sem isso, quem recebe não tem como saber em
+      // qual RTCPeerConnection aplicar, e os dois lados ficam com erro de
+      // ICE candidate quando as duas pessoas compartilham a tela juntas.
+      if (e.candidate) send({ type: 'signal', to: watcherId, data: { candidate: e.candidate, role: 'broadcast' } });
     };
     pc.onconnectionstatechange = () => {
       if (['closed', 'failed', 'disconnected'].includes(pc.connectionState)) {
@@ -178,7 +183,7 @@ TDG.webrtc = (() => {
       };
 
       pc.onicecandidate = (e) => {
-        if (e.candidate) send({ type: 'signal', to: broadcasterId, data: { candidate: e.candidate } });
+        if (e.candidate) send({ type: 'signal', to: broadcasterId, data: { candidate: e.candidate, role: 'watch' } });
       };
 
       pc.oniceconnectionstatechange = () => {
@@ -276,7 +281,16 @@ TDG.webrtc = (() => {
     }
 
     if (data.candidate) {
-      const pc = broadcastConnections.get(fromId) || (watchConnections.get(fromId) || {}).pc;
+      // role indica o papel de QUEM MANDOU: 'broadcast' = essa pessoa está
+      // transmitindo pra mim (o candidato é da MINHA conexão de assistir),
+      // 'watch' = essa pessoa está me assistindo (o candidato é da MINHA
+      // conexão de transmitir). Sem essa distinção, quando as duas pessoas
+      // compartilham a tela uma pra outra ao mesmo tempo, os candidatos iam
+      // sempre pra conexão errada.
+      let pc;
+      if (data.role === 'broadcast') pc = (watchConnections.get(fromId) || {}).pc;
+      else if (data.role === 'watch') pc = broadcastConnections.get(fromId);
+      else pc = broadcastConnections.get(fromId) || (watchConnections.get(fromId) || {}).pc;
       if (pc) {
         try {
           await pc.addIceCandidate(data.candidate);

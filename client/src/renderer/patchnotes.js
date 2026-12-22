@@ -34,4 +34,7 @@ TDG.patchNotes = {
     'Corrigido: a performance de quem está compartilhando caía bastante ao trocar de janela/aba (o Electron limitava a janela em segundo plano).',
     'Servidor de sinalização migrado pra uma infraestrutura própria, mais estável que o antigo.',
   ],
+  '1.1.1': [
+    'Corrigido: quando duas pessoas compartilhavam a tela ao mesmo tempo uma pra outra, uma das duas via a tela preta ao tentar assistir a outra.',
+  ],
 };
