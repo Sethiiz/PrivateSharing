@@ -7,10 +7,15 @@ TDG.activityRelay = (() => {
   const VIDEO_BITRATE = 1_200_000;
   const AUDIO_BITRATE = 64_000;
   const TARGET_FPS = 15;
+  // Reconexões da Activity (ex.: soluço no túnel) derrubam o espectador por
+  // um instante e ele volta na sequência — sem essa tolerância, cada soluço
+  // religava o encoder do zero.
+  const STOP_GRACE_MS = 4000;
 
   let active = false;
   let sharing = false;
   let watcherCount = 0;
+  let stopTimer = null;
 
   let videoEncoder = null;
   let audioEncoder = null;
@@ -130,9 +135,28 @@ TDG.activityRelay = (() => {
     audioEncoder = null;
   }
 
+  function cancelScheduledStop() {
+    if (stopTimer) {
+      clearTimeout(stopTimer);
+      stopTimer = null;
+    }
+  }
+
+  function scheduleStop() {
+    if (stopTimer) return;
+    stopTimer = setTimeout(() => {
+      stopTimer = null;
+      stopPipeline();
+    }, STOP_GRACE_MS);
+  }
+
   function evaluate() {
-    if (sharing && watcherCount > 0) startPipeline();
-    else stopPipeline();
+    if (sharing && watcherCount > 0) {
+      cancelScheduledStop();
+      startPipeline();
+    } else {
+      scheduleStop();
+    }
   }
 
   TDG.webrtc.on('sharing-started', () => {
@@ -141,7 +165,9 @@ TDG.activityRelay = (() => {
   });
   TDG.webrtc.on('sharing-stopped', () => {
     sharing = false;
-    evaluate();
+    // Compartilhamento parou de propósito — desliga na hora, sem tolerância.
+    cancelScheduledStop();
+    stopPipeline();
   });
   TDG.signaling.on('presence', (msg) => {
     watcherCount = msg.activityWatcherCount || 0;
