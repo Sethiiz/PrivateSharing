@@ -34,6 +34,7 @@
       "src/renderer/patchnotes.js",
       "src/renderer/signaling.js",
       "src/renderer/webrtc.js",
+      "src/renderer/activityRelay.js",
       "src/renderer/renderer.js",
       "src/renderer/audiomixer.js",
       "src/renderer/picker.js",

@@ -44,6 +44,10 @@ TDG.signaling = (() => {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
   }
 
+  function sendBinary(buffer) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(buffer);
+  }
+
   function connect() {
     if (ws) {
       ws.onclose = null;
@@ -61,6 +65,11 @@ TDG.signaling = (() => {
     };
 
     ws.onmessage = (event) => {
+      // O relay de Activity manda chunks de mídia como frames binários —
+      // esse cliente (app Electron transmitindo) nunca é espectador de
+      // Activity, então não espera receber nenhum; ignora em vez de
+      // quebrar o JSON.parse.
+      if (typeof event.data !== 'string') return;
       const msg = JSON.parse(event.data);
       if (msg.type === 'pong') {
         if (pongTimer) clearTimeout(pongTimer);
@@ -99,6 +108,7 @@ TDG.signaling = (() => {
   return {
     connect,
     send,
+    sendBinary,
     on,
     myId: () => myId,
     myName: () => myName,
