@@ -15,7 +15,17 @@ const HEARTBEAT_INTERVAL_MS = 30000;
 const clients = new Map();
 // roomId -> { members: Set<clientId>, passwordHash: string|null }
 const rooms = new Map();
+// instanceId (sessão da Discord Activity) -> { roomId, password }
+// Permite que só a primeira pessoa digite o código da sala: quem mais abrir
+// a Activity na mesma sessão (mesmo canal de voz) entra direto na mesma sala.
+const instanceRooms = new Map();
 let nextId = 1;
+
+function clearInstanceMappingsForRoom(roomId) {
+  for (const [instanceId, info] of instanceRooms) {
+    if (info.roomId === roomId) instanceRooms.delete(instanceId);
+  }
+}
 
 function sanitizeRoomId(raw) {
   return String(raw || '')
@@ -105,7 +115,10 @@ function leaveRoom(id) {
   const room = rooms.get(oldRoomId);
   if (room) {
     room.members.delete(id);
-    if (room.members.size === 0) rooms.delete(oldRoomId);
+    if (room.members.size === 0) {
+      rooms.delete(oldRoomId);
+      clearInstanceMappingsForRoom(oldRoomId);
+    }
   }
 
   broadcastPresence(oldRoomId);
@@ -188,6 +201,32 @@ wss.on('connection', (ws) => {
         me.activityWatching = false;
         broadcastPresence(me.roomId);
         break;
+
+      // Permite que a Activity pergunte "alguém já associou uma sala a essa
+      // sessão (instanceId)?" antes de pedir o código pra quem acabou de abrir.
+      case 'activity-instance-lookup': {
+        const instanceId = String(msg.instanceId || '');
+        const info = instanceRooms.get(instanceId) || null;
+        me.ws.send(
+          JSON.stringify({
+            type: 'activity-instance-info',
+            instanceId,
+            roomId: info ? info.roomId : null,
+            password: info ? info.password : null,
+          })
+        );
+        break;
+      }
+
+      // Quem digita o código primeiro registra a sala pra essa sessão da
+      // Activity — quem mais abrir depois recebe a associação via lookup.
+      case 'activity-instance-join': {
+        const instanceId = String(msg.instanceId || '');
+        const roomId = sanitizeRoomId(msg.roomId);
+        if (!instanceId || !roomId) return;
+        instanceRooms.set(instanceId, { roomId, password: msg.password || null });
+        break;
+      }
 
       // Meta de um chunk de mídia codificado — vem em texto, logo seguida
       // pela mensagem binária com os bytes crus. O servidor só repassa pros
