@@ -42,6 +42,6 @@ TDG.patchNotes = {
     'Novo: ao pular versões (abrir o app depois de muito tempo), as novidades de todas as versões que você perdeu aparecem juntas, não só da última.',
   ],
   '1.1.3': [
-    'Easter egg de Natal: de vez em quando um personagem espia no canto da tela — clicar nele desbloqueia um tema secreto de Natal nas Configurações.',
+    'Pequena surpresa escondida no app esse mês. Boa sorte achando. 👀',
   ],
 };
