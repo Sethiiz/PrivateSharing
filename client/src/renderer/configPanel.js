@@ -22,12 +22,14 @@ TDG.configPanel = (() => {
   const themeSwatchesChristmas = document.getElementById('themeSwatchesChristmas');
   const christmasThemeSection = document.getElementById('christmasThemeSection');
   const toastEl = document.getElementById('toast');
+  const xmasUnlockModal = document.getElementById('xmasUnlockModal');
+  const closeXmasUnlockBtn = document.getElementById('closeXmasUnlockBtn');
   const saveConfigBtn = document.getElementById('saveConfigBtn');
   const cancelConfigBtn = document.getElementById('cancelConfigBtn');
   const openConfigBtn = document.getElementById('openConfigBtn');
 
   function syncAppIcon(themeId) {
-    if (window.appIcon) window.appIcon.set(themeId === 'halloween' ? 'halloween' : 'default');
+    if (window.appIcon) window.appIcon.set(themeId === 'halloween' ? 'halloween' : themeId === 'christmas' ? 'christmas' : 'default');
   }
 
   const COLORBLIND_THEME_IDS = ['green', 'red'];
@@ -51,6 +53,7 @@ TDG.configPanel = (() => {
       settings.setTheme(id);
       syncAppIcon(id);
       highlightActiveTheme();
+      if (TDG.peersPanel) TDG.peersPanel.rerender();
     };
     container.appendChild(btn);
   }
@@ -86,14 +89,14 @@ TDG.configPanel = (() => {
   }
   refreshChristmasSectionVisibility();
 
-  // O gatilho (onde/como desbloquear) ainda não foi decidido — por enquanto
-  // só expõe essa função pra quem for implementar o easter egg chamar.
   function unlockChristmasTheme() {
-    if (settings.getChristmasUnlocked()) return;
-    settings.setChristmasUnlocked(true);
-    refreshChristmasSectionVisibility();
-    showToast('Você desbloqueou o tema de Natal! 🎄');
+    if (!settings.getChristmasUnlocked()) {
+      settings.setChristmasUnlocked(true);
+      refreshChristmasSectionVisibility();
+    }
+    xmasUnlockModal.hidden = false;
   }
+  closeXmasUnlockBtn.onclick = () => (xmasUnlockModal.hidden = true);
 
   function openPanel() {
     signalUrlInput.value = settings.getSignalUrl();

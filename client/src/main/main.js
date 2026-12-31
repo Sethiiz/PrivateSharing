@@ -9,6 +9,7 @@ const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 const DEFAULT_ICON_PATH = path.join(__dirname, '..', 'static', 'icons', 'default-app-icon.png');
 const HALLOWEEN_ICON_PATH = path.join(__dirname, '..', 'static', 'icons', 'halloween-icon.png');
+const CHRISTMAS_ICON_PATH = path.join(__dirname, '..', 'static', 'images', 'cue-natalino.png');
 
 let mainWindow;
 
@@ -246,7 +247,7 @@ ipcMain.handle('app:get-version', () => app.getVersion());
 
 ipcMain.on('app-icon:set', (event, mode) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const iconPath = mode === 'halloween' ? HALLOWEEN_ICON_PATH : DEFAULT_ICON_PATH;
+  const iconPath = mode === 'halloween' ? HALLOWEEN_ICON_PATH : mode === 'christmas' ? CHRISTMAS_ICON_PATH : DEFAULT_ICON_PATH;
   try {
     mainWindow.setIcon(nativeImage.createFromPath(iconPath));
   } catch (err) {

@@ -69,6 +69,52 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.xmasPeek {
+  position: fixed;
+  bottom: -38px;
+  right: -28px;
+  width: 64px;
+  height: auto;
+  transform: rotate(-18deg);
+  transform-origin: bottom right;
+  cursor: pointer;
+  z-index: 500;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 0.2s ease;
+}
+.xmasPeek:hover {
+  transform: rotate(-10deg) translate(-8px, -8px);
+}
+
+.xmasUnlockDialog {
+  width: min(620px, 94vw);
+  text-align: center;
+  padding: var(--space-5, 28px);
+  gap: var(--space-4, 16px);
+  border: 1px solid color-mix(in srgb, #d13b3b 40%, transparent);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px color-mix(in srgb, #2f9e5c 25%, transparent);
+}
+.xmasUnlockDialog .dialog-title {
+  font-size: 24px;
+  background: linear-gradient(90deg, #ff6b6b, #ffd27a, #4fd17a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.xmasUnlockImg {
+  width: 100%;
+  max-width: 460px;
+  margin: 4px auto;
+  display: block;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.xmasUnlockSubtitle {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+
 .themeSwatches {
   display: flex;
   gap: 10px;
@@ -780,13 +826,19 @@ body {
   place-items: center;
   border-radius: 50%;
   font-size: 11px;
-  background: var(--color-neutral-800);
+  background-color: var(--color-neutral-800);
   color: var(--color-neutral-200);
 }
 
 .peerAvatar.accent {
-  background: var(--color-accent-800);
+  background-color: var(--color-accent-800);
   color: var(--color-accent-200);
+}
+
+.peerAvatarPhoto {
+  background-size: cover;
+  background-position: center top;
+  background-color: transparent;
 }
 
 .peerName {

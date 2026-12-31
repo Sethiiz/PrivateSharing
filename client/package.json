@@ -41,6 +41,7 @@
       "src/renderer/configPanel.js",
       "src/renderer/mosaic.js",
       "src/renderer/peersPanel.js",
+      "src/renderer/christmasEgg.js",
       "src/renderer/renderer.js",
       "src/renderer/audiomixer.js",
       "src/renderer/picker.js",
@@ -50,6 +51,8 @@
       "src/static/svg/jack-o-lantern-svgrepo-com-halloween-theme.svg",
       "src/static/icons/default-app-icon.png",
       "src/static/icons/halloween-icon.png",
+      "src/static/images/cue-natalino.png",
+      "src/static/images/cue-natalino-full.png",
       "native/audio_mixer/index.js",
       "native/audio_mixer/package.json",
       "native/audio_mixer/build/Release/audio_mixer.node"

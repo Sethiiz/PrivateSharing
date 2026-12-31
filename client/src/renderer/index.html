@@ -188,8 +188,6 @@
     </div>
 
 
-    <div id="toast" class="toast"></div>
-
     <div id="audioMixerDialog" class="dialog-backdrop" hidden>
       <div class="dialog audioMixerDialog">
         <div class="dialog-title">Áudio por app</div>
@@ -230,6 +228,20 @@
       </div>
     </div>
   </div>
+
+    <div id="toast" class="toast"></div>
+    <img id="xmasPeek" class="xmasPeek" src="../static/images/cue-natalino.png" alt="" hidden />
+
+    <div id="xmasUnlockModal" class="dialog-backdrop" hidden>
+      <div class="dialog xmasUnlockDialog">
+        <div class="dialog-title">Parabéns você encontrou um Cue Natalino</div>
+        <img class="xmasUnlockImg" src="../static/images/cue-natalino-full.png" alt="Cue Natalino" />
+        <p class="xmasUnlockSubtitle">Feliz Ano Novo Rapaziada 🎂</p>
+        <div class="dialog-actions">
+          <button class="btn btn-primary" id="closeXmasUnlockBtn">Fechar</button>
+        </div>
+      </div>
+    </div>
 
     <div id="configDialog" class="dialog-backdrop" hidden>
       <div class="dialog configDialogBox">
@@ -335,6 +347,7 @@
   <script src="configPanel.js"></script>
   <script src="mosaic.js"></script>
   <script src="peersPanel.js"></script>
+  <script src="christmasEgg.js"></script>
 
   <script src="renderer.js"></script>
 </body>

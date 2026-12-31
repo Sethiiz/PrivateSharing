@@ -3,7 +3,7 @@ window.TDG = window.TDG || {};
 // Lista de pessoas na sala, o controle de quem você está assistindo
 // (webrtc.watchAll) e os banners de "fulano está transmitindo".
 TDG.peersPanel = (() => {
-  const { signaling, webrtc } = TDG;
+  const { signaling, webrtc, settings } = TDG;
 
   const peopleHeading = document.getElementById('peopleHeading');
   const peersEl = document.getElementById('peers');
@@ -25,6 +25,20 @@ TDG.peersPanel = (() => {
 
   function initialLetter(name) {
     return (name || '?').charAt(0).toUpperCase();
+  }
+
+  // No tema de Natal, troca a inicial do nome pela foto do Cue Natalino —
+  // mesma ideia do ícone do app no Halloween, mas pro avatar de cada pessoa.
+  function fillAvatar(el, name) {
+    if (settings.getTheme() === 'christmas') {
+      el.textContent = '';
+      el.classList.add('peerAvatarPhoto');
+      el.style.backgroundImage = "url('../static/images/cue-natalino-full.png')";
+    } else {
+      el.classList.remove('peerAvatarPhoto');
+      el.style.backgroundImage = '';
+      el.textContent = initialLetter(name);
+    }
   }
 
   function refreshWatch(peers) {
@@ -52,7 +66,7 @@ TDG.peersPanel = (() => {
 
       const avatar = document.createElement('span');
       avatar.className = 'peerAvatar' + (isMe ? ' accent' : '');
-      avatar.textContent = initialLetter(p.name);
+      fillAvatar(avatar, p.name);
 
       const name = document.createElement('span');
       name.className = 'peerName';
@@ -90,7 +104,7 @@ TDG.peersPanel = (() => {
 
     const avatar = document.createElement('span');
     avatar.className = 'peerAvatar';
-    avatar.textContent = initialLetter(name);
+    fillAvatar(avatar, name);
 
     const text = document.createElement('span');
     text.className = 'broadcastBannerText';
@@ -149,6 +163,9 @@ TDG.peersPanel = (() => {
     },
     reset() {
       includedWatch.clear();
+    },
+    rerender() {
+      renderPeers(lastPeers);
     },
   };
 })();

@@ -1,7 +1,7 @@
 const { signaling, webrtc, settings, theme, audioMixer: appAudioMixer, configPanel, mosaicPanel, peersPanel } = TDG;
 
 function syncAppIcon(themeId) {
-  if (window.appIcon) window.appIcon.set(themeId === 'halloween' ? 'halloween' : 'default');
+  if (window.appIcon) window.appIcon.set(themeId === 'halloween' ? 'halloween' : themeId === 'christmas' ? 'christmas' : 'default');
 }
 
 theme.apply(settings.getTheme());
