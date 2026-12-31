@@ -9,6 +9,7 @@ TDG.theme = (() => {
     orange: { label: 'Laranja', accent: '#f2a65a', bg: '#231a10' },
     pink: { label: 'Rosa', accent: '#e480c0', bg: '#201323' },
     halloween: { label: 'Halloween', accent: '#f58412', accent2: '#8b3ddb', bg: '#130a1f' },
+    christmas: { label: 'Natal', accent: '#d13b3b', accent2: '#2f9e5c', bg: '#0c1a12' },
   };
 
   function hexToHsl(hex) {

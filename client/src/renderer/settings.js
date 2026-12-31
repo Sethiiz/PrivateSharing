@@ -40,5 +40,8 @@ TDG.settings = (() => {
 
     getHalloweenUnlocked: () => get('halloweenUnlocked', 'false') === 'true',
     setHalloweenUnlocked: (unlocked) => localStorage.setItem('halloweenUnlocked', String(!!unlocked)),
+
+    getChristmasUnlocked: () => get('christmasUnlocked', 'false') === 'true',
+    setChristmasUnlocked: (unlocked) => localStorage.setItem('christmasUnlocked', String(!!unlocked)),
   };
 })();

@@ -19,6 +19,8 @@ TDG.configPanel = (() => {
   const themeSwatchesColorblind = document.getElementById('themeSwatchesColorblind');
   const themeSwatchesHalloween = document.getElementById('themeSwatchesHalloween');
   const halloweenThemeSection = document.getElementById('halloweenThemeSection');
+  const themeSwatchesChristmas = document.getElementById('themeSwatchesChristmas');
+  const christmasThemeSection = document.getElementById('christmasThemeSection');
   const toastEl = document.getElementById('toast');
   const saveConfigBtn = document.getElementById('saveConfigBtn');
   const cancelConfigBtn = document.getElementById('cancelConfigBtn');
@@ -30,10 +32,12 @@ TDG.configPanel = (() => {
 
   const COLORBLIND_THEME_IDS = ['green', 'red'];
   const HALLOWEEN_THEME_ID = 'halloween';
+  const CHRISTMAS_THEME_ID = 'christmas';
 
   for (const [id, preset] of Object.entries(theme.PRESETS)) {
     let container = themeSwatches;
     if (id === HALLOWEEN_THEME_ID) container = themeSwatchesHalloween;
+    else if (id === CHRISTMAS_THEME_ID) container = themeSwatchesChristmas;
     else if (COLORBLIND_THEME_IDS.includes(id)) container = themeSwatchesColorblind;
 
     const btn = document.createElement('button');
@@ -76,6 +80,20 @@ TDG.configPanel = (() => {
     refreshHalloweenSectionVisibility();
     showToast('Você desbloqueou o tema de Halloween! 🎃');
   };
+
+  function refreshChristmasSectionVisibility() {
+    christmasThemeSection.hidden = !settings.getChristmasUnlocked();
+  }
+  refreshChristmasSectionVisibility();
+
+  // O gatilho (onde/como desbloquear) ainda não foi decidido — por enquanto
+  // só expõe essa função pra quem for implementar o easter egg chamar.
+  function unlockChristmasTheme() {
+    if (settings.getChristmasUnlocked()) return;
+    settings.setChristmasUnlocked(true);
+    refreshChristmasSectionVisibility();
+    showToast('Você desbloqueou o tema de Natal! 🎄');
+  }
 
   function openPanel() {
     signalUrlInput.value = settings.getSignalUrl();
@@ -161,5 +179,5 @@ TDG.configPanel = (() => {
     };
   };
 
-  return { openPanel, closePanel };
+  return { openPanel, closePanel, unlockChristmasTheme };
 })();
