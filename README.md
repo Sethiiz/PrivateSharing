@@ -4,9 +4,20 @@ Compartilhamento de tela por salas, sem cadastro. Cria ou entra numa sala com
 um código; só vê e é visto por quem estiver na mesma sala. O vídeo vai
 P2P via WebRTC — o servidor só cuida da sinalização.
 
-- `server/` — servidor de sinalização (Node + ws). Hospeda em qualquer lugar
-  com HTTPS/WSS (Render, Fly.io, VPS).
+- `server/` — servidor de sinalização (Node + ws). Hoje hospedado num VPS
+  Vultr, atrás de um domínio `nip.io` (detalhes em
+  [`docs/infraestrutura.md`](./docs/infraestrutura.md)), mas roda em
+  qualquer lugar com HTTPS/WSS (Render, Fly.io, outro VPS).
 - `client/` — app Electron, builda como instalador `.exe` pro Windows.
+- `client/native/audio_mixer/` — módulo nativo em C++ pro "Áudio por app"
+  (Windows-only).
+- `discord-activity/` — protótipo (já em uso) que permite assistir à tela
+  direto de dentro de uma chamada de voz do Discord, sem instalar o app.
+
+Documentação mais a fundo de cada parte (incluindo infraestrutura, o
+protocolo do servidor de sinalização e cada módulo do renderer) está em
+[`docs/`](./docs/README.md) — comece por lá se for mexer em algo mais fundo
+do que só rodar o projeto.
 
 ## Subir o servidor
 
@@ -17,15 +28,16 @@ Render.com (grátis):
 4. Anota a URL (`https://algo.onrender.com` → `wss://algo.onrender.com`).
 
 VPS: `pnpm install && pnpm start` atrás de um proxy reverso com HTTPS
-(nginx/Caddy + Let's Encrypt).
+(nginx/Caddy + Let's Encrypt). É assim que o servidor oficial roda hoje, num
+VPS Vultr acessado via um domínio `nip.io` apontando pro IP do servidor.
 
 ## Configurar o cliente
 
-Por padrão o app aponta pro servidor já hospedado
-(`wss://privatesharing.onrender.com`, definido em
-`client/src/renderer/settings.js`). Pra apontar pro seu próprio servidor,
-não precisa mexer no código: abra o app, entre numa sala, clique no ícone
-de engrenagem (Configurações) e troque o "Endereço WSS" — dá pra testar a
+Por padrão o app aponta pro servidor já hospedado no VPS Vultr (endereço
+`wss://...nip.io/signal`, definido em `client/src/renderer/settings.js`,
+constante `DEFAULT_SIGNAL_URL`). Pra apontar pro seu próprio servidor, não
+precisa mexer no código: abra o app, entre numa sala, clique no ícone de
+engrenagem (Configurações) e troque o "Endereço WSS" — dá pra testar a
 conexão ali mesmo antes de salvar. Fica salvo por máquina.
 
 ## Rodar / gerar o instalador
